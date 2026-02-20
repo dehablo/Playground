@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Das Grosse Unsinn-Orakel</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      background: #0a0015;
+      color: #e0c3ff;
+      font-family: 'Georgia', serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Sternenhimmel */
+    #stars {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .star {
+      position: absolute;
+      background: white;
+      border-radius: 50%;
+      animation: twinkle var(--dur) infinite ease-in-out;
+      opacity: 0;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0; }
+      50% { opacity: var(--max-op); }
+    }
+
+    /* Hauptcontainer */
+    .container {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 2rem;
+      max-width: 700px;
+      width: 100%;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      letter-spacing: 0.1em;
+      color: #c084fc;
+      text-shadow: 0 0 20px #a855f7, 0 0 40px #7c3aed;
+      margin-bottom: 0.3rem;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: #9ca3af;
+      margin-bottom: 2.5rem;
+      font-style: italic;
+    }
+
+    /* Orakel-Kugel */
+    .orb {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%,
+        #c084fc 0%, #7c3aed 40%, #2e0047 80%, #0a0015 100%);
+      box-shadow:
+        0 0 30px #a855f7,
+        0 0 60px #7c3aed,
+        0 0 100px #4c1d95,
+        inset 0 0 20px rgba(255,255,255,0.1);
+      margin: 0 auto 2.5rem;
+      animation: pulse 3s infinite ease-in-out;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+
+    .orb:hover { transform: scale(1.05); }
+    .orb:active { transform: scale(0.95); }
+
+    .orb.shaking {
+      animation: shake 0.4s ease-in-out, pulse 3s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 30px #a855f7, 0 0 60px #7c3aed, 0 0 100px #4c1d95, inset 0 0 20px rgba(255,255,255,0.1); }
+      50% { box-shadow: 0 0 50px #c084fc, 0 0 90px #a855f7, 0 0 130px #7c3aed, inset 0 0 30px rgba(255,255,255,0.2); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: rotate(0deg); }
+      20% { transform: rotate(-8deg) scale(1.1); }
+      40% { transform: rotate(8deg) scale(1.12); }
+      60% { transform: rotate(-6deg) scale(1.08); }
+      80% { transform: rotate(4deg) scale(1.05); }
+    }
+
+    /* Spruch-Box */
+    .spruch-box {
+      background: rgba(124, 58, 237, 0.08);
+      border: 1px solid rgba(168, 85, 247, 0.3);
+      border-radius: 16px;
+      padding: 2rem 2.5rem;
+      min-height: 120px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1.5rem;
+      cursor: pointer;
+      transition: border-color 0.3s, background 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .spruch-box:hover {
+      border-color: rgba(192, 132, 252, 0.5);
+      background: rgba(124, 58, 237, 0.12);
+    }
+
+    .spruch-box::before {
+      content: '';
+      position: absolute;
+      top: -50%; left: -50%;
+      width: 200%; height: 200%;
+      background: radial-gradient(circle, rgba(192,132,252,0.05) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    #spruch-text {
+      font-size: 1.25rem;
+      line-height: 1.6;
+      color: #f3e8ff;
+      text-shadow: 0 0 10px rgba(192,132,252,0.3);
+      min-height: 2em;
+    }
+
+    #spruch-text.typing::after {
+      content: '|';
+      animation: blink 0.5s infinite;
+      color: #c084fc;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    .kategorie-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: #7c3aed;
+      margin-bottom: 0.8rem;
+      font-family: monospace;
+    }
+
+    .kopier-hint {
+      font-size: 0.7rem;
+      color: #6b7280;
+      margin-top: 0.8rem;
+      font-style: italic;
+    }
+
+    .kopiert-msg {
+      font-size: 0.8rem;
+      color: #a855f7;
+      margin-top: 0.5rem;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .kopiert-msg.show { opacity: 1; }
+
+    /* Button */
+    .btn {
+      background: linear-gradient(135deg, #7c3aed, #4c1d95);
+      border: none;
+      border-radius: 50px;
+      color: #f3e8ff;
+      font-size: 1.1rem;
+      font-family: 'Georgia', serif;
+      padding: 0.9rem 2.5rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 4px 20px rgba(124, 58, 237, 0.4);
+      letter-spacing: 0.05em;
+    }
+
+    .btn:hover {
+      background: linear-gradient(135deg, #9333ea, #6d28d9);
+      box-shadow: 0 6px 30px rgba(168, 85, 247, 0.6);
+      transform: translateY(-2px);
+    }
+
+    .btn:active { transform: translateY(0); }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* Zaehler */
+    .zaehler {
+      margin-top: 1.5rem;
+      font-size: 0.75rem;
+      color: #4b5563;
+      font-family: monospace;
+    }
+
+    /* Floating Emojis */
+    .floater {
+      position: fixed;
+      font-size: 1.5rem;
+      pointer-events: none;
+      z-index: 10;
+      animation: float-up 1.5s ease-out forwards;
+    }
+
+    @keyframes float-up {
+      0%   { transform: translateY(0) scale(1); opacity: 1; }
+      100% { transform: translateY(-150px) scale(0.5); opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+
+<div class="container">
+  <h1>Das Grosse Unsinn-Orakel</h1>
+  <p class="subtitle">Uralte Weisheit. Absoluter Schwachsinn. Beides gleichzeitig.</p>
+
+  <div class="orb" id="orb" title="Klicke die Kugel!"></div>
+
+  <div class="spruch-box" id="spruch-box" onclick="kopieren()" title="Klicken zum Kopieren">
+    <div class="kategorie-label" id="kategorie">~ Orakel ~</div>
+    <div id="spruch-text">Klicke die Kugel, um die Wahrheit zu erfahren...</div>
+    <div class="kopier-hint" id="kopier-hint" style="display:none">Klicken zum Kopieren</div>
+    <div class="kopiert-msg" id="kopiert-msg">Kopiert!</div>
+  </div>
+
+  <button class="btn" id="btn" onclick="neuerSpruch()">Orakel befragen</button>
+
+  <div class="zaehler">Befragungen: <span id="zaehler">0</span></div>
+</div>
+
+<script>
+  const canvas = document.getElementById('stars');
+  const ctx = canvas.getContext('2d');
+  let sterne = [];
+
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+
+  function initSterne() {
+    sterne = [];
+    for (let i = 0; i < 180; i++) {
+      sterne.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.5 + 0.3,
+        op: Math.random(),
+        speed: Math.random() * 0.008 + 0.002,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  function drawSterne(t) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    sterne.forEach(s => {
+      const op = (Math.sin(t * s.speed + s.phase) + 1) / 2 * 0.8 + 0.1;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${op})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(drawSterne);
+  }
+
+  window.addEventListener('resize', () => { resizeCanvas(); initSterne(); });
+  resizeCanvas();
+  initSterne();
+  requestAnimationFrame(drawSterne);
+
+  const kategorien = [
+    {
+      name: "Lebensweisheit",
+      templates: [
+        (s, v, o) => `${s} ${v} immer dann ${o}, wenn der Kase reif ist.`,
+        (s, v, o) => `Wer ${o} nicht versteht, dem wird ${s} nie ${v}.`,
+        (s, v, o) => `${s}: Weise. ${o}: Notwendig. ${v}: Unvermeidlich.`,
+        (s, v, o) => `Das Leben ist ${o}. ${s} ${v} es trotzdem.`,
+      ]
+    },
+    {
+      name: "Vorhersage",
+      templates: [
+        (s, v, o) => `In 3 Tagen wird ${s} beginnen, ${o} zu ${v}.`,
+        (s, v, o) => `Das Orakel sieht: ${s} und ${o} werden ${v}. Sei gewarnt.`,
+        (s, v, o) => `Bald schon wird ${s} ${v} und dabei ${o} entdecken.`,
+        (s, v, o) => `${s} hat ${o} bereits ${v}. Du weisst es nur noch nicht.`,
+      ]
+    },
+    {
+      name: "Dringende Anweisung",
+      templates: [
+        (s, v, o) => `Du MUSST sofort ${o} ${v}! ${s} beobachtet dich.`,
+        (s, v, o) => `Warnung: ${s} wird ${o} ${v}. Tu jetzt nichts.`,
+        (s, v, o) => `Bevor ${s} ${v}: Versteck das ${o}.`,
+        (s, v, o) => `Das Orakel befiehlt: ${v} du nun ${o}, solange ${s} schlaeft.`,
+      ]
+    },
+    {
+      name: "Kosmische Diagnose",
+      templates: [
+        (s, v, o) => `Dein Problem: ${s} hat ${o} ${v} - klassisches Symptom.`,
+        (s, v, o) => `Diagnose: Zu viel ${o}. Rezept: ${s} dreimal taeglich ${v}.`,
+        (s, v, o) => `Du leidest an akutem ${o}-Mangel. ${s} wird es ${v}.`,
+        (s, v, o) => `Merkur steht ruckwarts. Deshalb ${v} ${s} dein ${o}.`,
+      ]
+    },
+    {
+      name: "Philosophische Erkenntnis",
+      templates: [
+        (s, v, o) => `Wenn ${s} ${v}, ist ${o} nur eine Illusion.`,
+        (s, v, o) => `${o} existiert nicht. ${s} ${v} es nur, damit wir nicht fragen.`,
+        (s, v, o) => `Was ist ${o}? ${s} ${v} es. Was bist du? Unklar.`,
+        (s, v, o) => `${s} ${v} ${o}. Das ist alles. Das ist genug.`,
+      ]
+    }
+  ];
+
+  const subjekte = [
+    "Dein innerer Hamster", "Die linke Socke des Universums", "Ein mueder Tintenfisch",
+    "Das dritte Knie der Vernunft", "Deine Oma aus der Zukunft", "Ein schlafender Wombat",
+    "Der Geist deines Toasters", "Eine philosophisch verwirrte Kartoffel",
+    "Das WLAN-Passwort des Schicksals", "Dein Spiegelbild von Dienstag",
+    "Ein Regenwurm mit Doktortitel", "Die kosmische Fernbedienung",
+    "Dein unbezahlter Praktikant aus einer Paralleldimension", "Der letzte Kaese im Kuehlschrank",
+    "Ein sehr aufgeregter Igel", "Das kollektive Unbewusste deines Schuhregals"
+  ];
+
+  const verben = [
+    "fluestert", "hat bereits beschlossen", "tanzt heimlich um",
+    "empfiehlt dringend", "verweigert jede Aussage ueber",
+    "hat heimlich geheiratet", "ist emotional abhaengig von",
+    "klagt beim kosmischen Gericht ueber", "verschluckt taeglich drei",
+    "kommuniziert telepathisch mit", "hat die Kontrolle verloren ueber",
+    "ist der eigentliche Besitzer von", "weint jedes Mal wenn es sieht",
+    "hat einen 5-Jahresplan fuer", "sabotiert seit Jahren aktiv"
+  ];
+
+  const objekte = [
+    "Dienstagabende", "das globale Schluckauf-Gleichgewicht",
+    "deine Faehigkeit, Ikea-Regale aufzubauen", "den zweiten Knopf von oben",
+    "alle Socken die je verloren gingen", "Powerpoint-Praesentationen in Moll",
+    "das Geheimnis des perfekten Kaffees", "deinen letzten wirklich guten Traum",
+    "halb aufgerollte Zahnpastatuben", "Busfahrplaene die niemand glaubt",
+    "das Konzept von Montag", "dein Handy-Ladekabel", "leere Akku-Warnungen um 3 Uhr nachts",
+    "Pflanzen die heimlich reden", "den Unterschied zwischen Muesli und Granola"
+  ];
+
+  let zaehler = 0;
+  let letzterSpruch = "";
+  let schreibt = false;
+
+  function pick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function generiereUnsinn() {
+    const kat = pick(kategorien);
+    const s = pick(subjekte);
+    const v = pick(verben);
+    const o = pick(objekte);
+    const template = pick(kat.templates);
+    return { text: template(s, v, o), kategorie: kat.name };
+  }
+
+  function schreibmaschine(el, text, cb) {
+    el.classList.add('typing');
+    el.textContent = '';
+    schreibt = true;
+    let i = 0;
+    const interval = setInterval(() => {
+      el.textContent += text[i];
+      i++;
+      if (i >= text.length) {
+        clearInterval(interval);
+        el.classList.remove('typing');
+        schreibt = false;
+        if (cb) cb();
+      }
+    }, 28);
+  }
+
+  function neuerSpruch() {
+    if (schreibt) return;
+    const btn = document.getElementById('btn');
+    const orb = document.getElementById('orb');
+    btn.disabled = true;
+    orb.classList.remove('shaking');
+    void orb.offsetWidth;
+    orb.classList.add('shaking');
+    setTimeout(() => orb.classList.remove('shaking'), 500);
+    const emojis = ['✨', '🔮', '💫', '⭐', '🌀', '❓', '🎲'];
+    for (let i = 0; i < 5; i++) {
+      setTimeout(() => spawnFloater(pick(emojis)), i * 100);
+    }
+    const { text, kategorie } = generiereUnsinn();
+    letzterSpruch = text;
+    zaehler++;
+    document.getElementById('zaehler').textContent = zaehler;
+    document.getElementById('kategorie').textContent = `~ ${kategorie} ~`;
+    document.getElementById('kopier-hint').style.display = 'none';
+    document.getElementById('kopiert-msg').classList.remove('show');
+    const el = document.getElementById('spruch-text');
+    el.style.opacity = '0';
+    setTimeout(() => {
+      el.style.opacity = '1';
+      schreibmaschine(el, text, () => {
+        document.getElementById('kopier-hint').style.display = 'block';
+        btn.disabled = false;
+      });
+    }, 200);
+  }
+
+  function spawnFloater(emoji) {
+    const el = document.createElement('div');
+    el.className = 'floater';
+    el.textContent = emoji;
+    el.style.left = (20 + Math.random() * 60) + 'vw';
+    el.style.bottom = '30%';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1600);
+  }
+
+  function kopieren() {
+    if (!letzterSpruch || schreibt) return;
+    navigator.clipboard.writeText(letzterSpruch).then(() => {
+      const msg = document.getElementById('kopiert-msg');
+      msg.classList.add('show');
+      setTimeout(() => msg.classList.remove('show'), 2000);
+    });
+  }
+
+  document.getElementById('orb').addEventListener('click', neuerSpruch);
+</script>
+</body>
+</html>
